@@ -1,0 +1,67 @@
+package org.example.orderservice.security.jwt;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+
+@Component
+@Slf4j
+public class JwtTokenProvider {
+
+    private final SecretKey key;
+    private final long jwtExpirationInMs;
+
+    public JwtTokenProvider(@Value("${security.jwt.secret}") String secret,
+                            @Value("${security.jwt.expiration-ms}") long jwtExpirationInMs) {
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.jwtExpirationInMs = jwtExpirationInMs;
+    }
+
+    public String generateToken(String username) {
+        Date now = new Date();
+        Date expiration = new Date(now.getTime() + jwtExpirationInMs);
+
+        return Jwts.builder()
+                .subject(username)
+                .issuedAt(now)
+                .expiration(expiration)
+                .signWith(key)
+                .compact();
+    }
+
+    public String getUsernameFromToken(String token) {
+        Claims claims = Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+
+        return claims.getSubject();
+    }
+
+    public boolean validateToken(String token) {
+        try {
+            Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token);
+            return true;
+        } catch (Exception ex) {
+            log.error("Invalid JWT token", ex);
+            return false;
+        }
+    }
+
+    public boolean validateTokenForUser(String token, UserDetails userDetails) {
+        String usernameFromToken = getUsernameFromToken(token);
+        return usernameFromToken.equals(userDetails.getUsername()) && validateToken(token);
+    }
+}
