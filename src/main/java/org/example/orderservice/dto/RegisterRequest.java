@@ -11,5 +11,8 @@ public record RegisterRequest(
 
         @NotBlank(message = "Password must not be null")
         @Size(min = 3, max = 20, message = "Password must be between 3 and 20 characters")
-        String password) {
+        String password,
+
+        String repeatPassword
+) {
 }

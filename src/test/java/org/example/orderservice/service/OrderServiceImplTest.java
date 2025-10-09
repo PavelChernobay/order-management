@@ -8,6 +8,7 @@ import org.example.orderservice.entity.User;
 import org.example.orderservice.exception.OrderNotFoundException;
 import org.example.orderservice.mapper.OrderMapper;
 import org.example.orderservice.repository.OrderRepository;
+import org.example.orderservice.service.impl.OrderServiceImpl;
 import org.example.orderservice.validator.OrderValidate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class OrderServiceTest {
+class OrderServiceImplTest {
 
     private static final UUID ID = UUID.randomUUID();
     private static final String ORDER_NOT_FOUND = "Order not found";
@@ -68,7 +69,7 @@ class OrderServiceTest {
     private UserService userService;
 
     @InjectMocks
-    private OrderService orderService;
+    private OrderServiceImpl orderServiceImpl;
 
     @BeforeEach
     void setUp() {
@@ -101,7 +102,7 @@ class OrderServiceTest {
     void testDeleteOrderByIdSuccess() {
         doNothing().when(orderValidate).checkExistsById(ID);
 
-        orderService.deleteOrderById(ID);
+        orderServiceImpl.deleteOrderById(ID);
 
         verify(orderValidate, times(1)).checkExistsById(ID);
         verify(orderRepository, times(1)).deleteById(ID);
@@ -112,7 +113,7 @@ class OrderServiceTest {
         doThrow(new OrderNotFoundException()).when(orderValidate).checkExistsById(ID);
 
         OrderNotFoundException exception = assertThrows(OrderNotFoundException.class,
-                () -> orderService.deleteOrderById(ID));
+                () -> orderServiceImpl.deleteOrderById(ID));
 
         assertEquals(ORDER_NOT_FOUND, exception.getMessage());
 
@@ -127,7 +128,7 @@ class OrderServiceTest {
         when(orderRepository.save(order)).thenReturn(updateOrder);
         when(orderMapper.orderToResponseOrder(updateOrder)).thenReturn(orderResponseUpdateStatus);
 
-        OrderResponse result = orderService.updateStatusOrder(ID, STATUS_IN_PROGRESS.toString());
+        OrderResponse result = orderServiceImpl.updateStatusOrder(ID, STATUS_IN_PROGRESS.toString());
 
         assertEquals(orderResponseUpdateStatus.status(), result.status());
 
@@ -141,7 +142,7 @@ class OrderServiceTest {
         doThrow(new OrderNotFoundException()).when(orderValidate).checkOrderExistsById(ID);
 
         OrderNotFoundException exception = assertThrows(OrderNotFoundException.class,
-                () -> orderService.updateStatusOrder(ID, STATUS_IN_PROGRESS.toString()));
+                () -> orderServiceImpl.updateStatusOrder(ID, STATUS_IN_PROGRESS.toString()));
 
         assertEquals(ORDER_NOT_FOUND, exception.getMessage());
 
@@ -157,7 +158,7 @@ class OrderServiceTest {
         when(orderRepository.saveAndFlush(any())).thenReturn(order);
         when(orderMapper.orderToResponseOrder(order)).thenReturn(orderResponse);
 
-        OrderResponse result = orderService.createOrder(orderRequest);
+        OrderResponse result = orderServiceImpl.createOrder(orderRequest);
 
         assertEquals(orderResponse.status(), result.status());
         assertEquals(orderResponse.description(), result.description());
@@ -173,7 +174,7 @@ class OrderServiceTest {
         when(orderRepository.findAllByUserId(user.getId(), pageable)).thenReturn(orderPage);
         when(orderMapper.ordersToResponseOrders(anyList())).thenReturn(ordersResponses);
 
-        Page<OrderResponse> result = orderService.getAllOrdersCurrentUser(page, size, sortBy, true);
+        Page<OrderResponse> result = orderServiceImpl.getAllOrdersCurrentUser(page, size, sortBy, true);
 
         assertEquals(ordersResponses.size(), result.getTotalElements());
         assertEquals(page, result.getPageable().getPageNumber());
@@ -189,7 +190,7 @@ class OrderServiceTest {
         when(orderRepository.findAll(pageable)).thenReturn(orderPage);
         when(orderMapper.ordersToResponseOrders(anyList())).thenReturn(ordersResponses);
 
-        Page<OrderResponse> result = orderService.getAllOrders(page, size, sortBy, true);
+        Page<OrderResponse> result = orderServiceImpl.getAllOrders(page, size, sortBy, true);
 
         assertEquals(ordersResponses.size(), result.getTotalElements());
         assertEquals(page, result.getPageable().getPageNumber());

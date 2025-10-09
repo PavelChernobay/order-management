@@ -6,9 +6,10 @@ import org.example.orderservice.dto.RegisterRequest;
 import org.example.orderservice.dto.UserResponse;
 import org.example.orderservice.entity.Role;
 import org.example.orderservice.entity.User;
-import org.example.orderservice.mapper.UserMapper;
+import org.example.orderservice.exception.InvalidRefreshTokenException;
 import org.example.orderservice.security.CustomUserDetails;
 import org.example.orderservice.security.jwt.JwtTokenProvider;
+import org.example.orderservice.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,30 +29,30 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class AuthServiceTest {
+class AuthServiceImplTest {
 
     private static final String INVALID_USERNAME_OR_PASSWORD = "Invalid username or password";
     private static final String USERNAME = "username";
     private static final String TOKEN = "token";
+    private static final String REFRESH_TOKEN = "refreshToken";
     private static final String PASSWORD = "password";
+    public static final String INVALID_OR_EXPIRED_REFRESH_TOKEN_PLEASE_LOG_IN_AGAIN = "Invalid or expired refresh token. Please log in again.";
 
     private LoginRequest loginRequest;
-    private User user;
     private RegisterRequest registerRequest;
     private UserResponse userResponse;
     private CustomUserDetails customUserDetails;
+    private User user;
 
     @Mock
     private UserService userService;
-
-    @Mock
-    private UserMapper userMapper;
 
     @Mock
     private JwtTokenProvider jwtTokenProvider;
@@ -63,7 +64,7 @@ class AuthServiceTest {
     private Authentication authentication;
 
     @InjectMocks
-    private AuthService authService;
+    private AuthServiceImpl authServiceImpl;
 
     @BeforeEach
     public void setUp() {
@@ -73,7 +74,7 @@ class AuthServiceTest {
                 .username(USERNAME)
                 .role(Role.USER)
                 .build();
-        registerRequest = new RegisterRequest(USERNAME, PASSWORD);
+        registerRequest = new RegisterRequest(USERNAME, PASSWORD, PASSWORD);
         userResponse = new UserResponse(UUID.randomUUID(), USERNAME, Role.USER);
         customUserDetails = new CustomUserDetails(user);
     }
@@ -81,7 +82,7 @@ class AuthServiceTest {
     @Test
     void testRegisterSuccess() {
         when(userService.createUser(registerRequest)).thenReturn(userResponse);
-        UserResponse actualResult = authService.register(registerRequest);
+        UserResponse actualResult = authServiceImpl.register(registerRequest);
 
         verify(userService).createUser(registerRequest);
         assertThat(actualResult).isEqualTo(userResponse);
@@ -94,7 +95,7 @@ class AuthServiceTest {
         when(authentication.getPrincipal()).thenReturn(customUserDetails);
         when(jwtTokenProvider.generateToken(USERNAME)).thenReturn(TOKEN);
 
-        AuthResponse result = authService.login(loginRequest);
+        AuthResponse result = authServiceImpl.login(loginRequest);
 
         verify(authenticationManager, times(1))
                 .authenticate(argThat(arg ->
@@ -116,7 +117,7 @@ class AuthServiceTest {
                 .thenThrow(new BadCredentialsException(INVALID_USERNAME_OR_PASSWORD));
 
         Exception exception = assertThrows(BadCredentialsException.class,
-                () -> authService.login(loginRequest));
+                () -> authServiceImpl.login(loginRequest));
         assertEquals(INVALID_USERNAME_OR_PASSWORD, exception.getMessage());
 
         verify(jwtTokenProvider, never()).generateToken(anyString());
@@ -127,7 +128,7 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any())).thenReturn(authentication);
         when(authentication.getPrincipal()).thenReturn(null);
 
-        assertThrows(NullPointerException.class, () -> authService.login(loginRequest));
+        assertThrows(NullPointerException.class, () -> authServiceImpl.login(loginRequest));
 
         verify(jwtTokenProvider, never()).generateToken(anyString());
     }
@@ -138,21 +139,44 @@ class AuthServiceTest {
         when(authentication.getPrincipal()).thenReturn(customUserDetails);
         when(jwtTokenProvider.generateToken(USERNAME)).thenThrow(RuntimeException.class);
 
-        assertThrows(RuntimeException.class, () -> authService.login(loginRequest));
+        assertThrows(RuntimeException.class, () -> authServiceImpl.login(loginRequest));
 
         verify(jwtTokenProvider, times(1)).generateToken(USERNAME);
     }
 
     @Test
-    void testGetInfoCurrentUser() {
-        when(userService.getCurrentUser()).thenReturn(user);
-        when(userMapper.userToUserResponse(user)).thenReturn(userResponse);
+    void testRefreshSuccess() {
+        when(jwtTokenProvider.validateToken(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtTokenProvider.getUsernameFromToken(REFRESH_TOKEN)).thenReturn(USERNAME);
+        when(jwtTokenProvider.generateToken(USERNAME)).thenReturn(TOKEN);
+        when(userService.getByUsername(USERNAME)).thenReturn(userResponse);
 
-        UserResponse result = authService.getInfoCurrentUser();
+        AuthResponse result = authServiceImpl.refresh(REFRESH_TOKEN);
 
-        assertThat(result).isEqualTo(userResponse);
+        assertEquals(TOKEN, result.token());
+        assertEquals(REFRESH_TOKEN, result.refreshToken());
+        assertEquals(USERNAME, result.username());
+        assertEquals(user.getRole().toString(), result.role());
 
-        verify(userService, times(1)).getCurrentUser();
-        verify(userMapper, times(1)).userToUserResponse(user);
+        verify(jwtTokenProvider, times(1)).validateToken(REFRESH_TOKEN);
+        verify(jwtTokenProvider, times(1)).getUsernameFromToken(REFRESH_TOKEN);
+        verify(jwtTokenProvider, times(1)).generateToken(USERNAME);
+        verify(userService, times(1)).getByUsername(USERNAME);
     }
+
+    @Test
+    void testRefreshFailed() {
+        doThrow(new InvalidRefreshTokenException()).when(jwtTokenProvider).validateToken(REFRESH_TOKEN);
+
+        InvalidRefreshTokenException exception = assertThrows(InvalidRefreshTokenException.class,
+                () -> authServiceImpl.refresh(REFRESH_TOKEN));
+
+        assertEquals(INVALID_OR_EXPIRED_REFRESH_TOKEN_PLEASE_LOG_IN_AGAIN, exception.getMessage());
+
+        verify(jwtTokenProvider, times(1)).validateToken(REFRESH_TOKEN);
+        verify(jwtTokenProvider, never()).getUsernameFromToken(REFRESH_TOKEN);
+        verify(jwtTokenProvider, never()).generateToken(USERNAME);
+        verify(userService, never()).getByUsername(USERNAME);
+    }
+
 }

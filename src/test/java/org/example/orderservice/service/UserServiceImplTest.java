@@ -8,6 +8,7 @@ import org.example.orderservice.exception.UserNotFoundException;
 import org.example.orderservice.mapper.UserMapper;
 import org.example.orderservice.repository.UserRepository;
 import org.example.orderservice.security.CustomUserDetails;
+import org.example.orderservice.service.impl.UserServiceImpl;
 import org.example.orderservice.validator.UserValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class UserServiceTest {
+class UserServiceImplTest {
 
     private static final String USERNAME = "username";
     private static final String PASSWORD = "password";
@@ -69,11 +70,11 @@ class UserServiceTest {
     private SecurityContext securityContext;
 
     @InjectMocks
-    private UserService userService;
+    private UserServiceImpl userServiceImpl;
 
     @BeforeEach
     void setUp() {
-        registerRequest = new RegisterRequest(USERNAME, PASSWORD);
+        registerRequest = new RegisterRequest(USERNAME, PASSWORD, PASSWORD);
         user = User.builder()
                 .id(ID)
                 .username(USERNAME)
@@ -91,7 +92,7 @@ class UserServiceTest {
         when(userRepository.save(user)).thenReturn(user);
         when(userMapper.userToUserResponse(user)).thenReturn(userResponse);
 
-        UserResponse actual = userService.createUser(registerRequest);
+        UserResponse actual = userServiceImpl.createUser(registerRequest);
 
         assertThat(actual).isEqualTo(userResponse);
 
@@ -108,7 +109,7 @@ class UserServiceTest {
                 .when(userValidator).checkUserNotExistsByUsername(registerRequest.username());
 
         Exception exception = assertThrows(UserNotFoundException.class,
-                () -> userService.createUser(registerRequest));
+                () -> userServiceImpl.createUser(registerRequest));
 
         assertEquals(USER_NOT_FOUND, exception.getMessage());
 
@@ -134,7 +135,7 @@ class UserServiceTest {
         when(userRepository.findAll(any(Pageable.class))).thenReturn(userPage);
         when(userMapper.usersToUserResponses(users)).thenReturn(usersResponses);
 
-        Page<UserResponse> result = userService.getAllUsers(page, size, sortBy, ascending);
+        Page<UserResponse> result = userServiceImpl.getAllUsers(page, size, sortBy, ascending);
 
         assertThat(result.getContent()).isEqualTo(usersResponses);
         assertThat(result.getTotalElements()).isEqualTo(usersResponses.size());
@@ -149,7 +150,7 @@ class UserServiceTest {
     void testDeleteUserByIdSuccess() {
         doNothing().when(userValidator).checkUserExistsById(ID);
 
-        userService.deleteUserById(ID);
+        userServiceImpl.deleteUserById(ID);
 
         verify(userValidator, times(1)).checkUserExistsById(ID);
         verify(userRepository, times(1)).deleteById(ID);
@@ -160,7 +161,7 @@ class UserServiceTest {
         doThrow(new UserNotFoundException()).when(userValidator).checkUserExistsById(ID);
 
         UserNotFoundException exception = assertThrows(UserNotFoundException.class,
-                () -> userService.deleteUserById(ID));
+                () -> userServiceImpl.deleteUserById(ID));
 
         assertEquals(USER_NOT_FOUND, exception.getMessage());
 
@@ -172,13 +173,54 @@ class UserServiceTest {
     void testGetCurrentUserSuccess() {
         CustomUserDetails customUserDetails = new CustomUserDetails(user);
         when(authentication.getPrincipal()).thenReturn(customUserDetails);
-
         when(securityContext.getAuthentication()).thenReturn(authentication);
         SecurityContextHolder.setContext(securityContext);
 
-        User result = userService.getCurrentUser();
+        User result = userServiceImpl.getCurrentUser();
 
         assertThat(result).isEqualTo(user);
+    }
+
+    @Test
+    void testGetInfoCurrentUser() {
+        CustomUserDetails customUserDetails = new CustomUserDetails(user);
+        when(authentication.getPrincipal()).thenReturn(customUserDetails);
+        when(securityContext.getAuthentication()).thenReturn(authentication);
+        SecurityContextHolder.setContext(securityContext);
+        when(userMapper.userToUserResponse(user)).thenReturn(userResponse);
+
+        UserResponse result = userServiceImpl.getInfoCurrentUser();
+
+        assertThat(result).isEqualTo(userResponse);
+
+        verify(userMapper, times(1)).userToUserResponse(user);
+    }
+
+    @Test
+    void testGetByUsernameSuccess() {
+        when(userValidator.checkUserExistsByUsername(USERNAME)).thenReturn(user);
+        when(userMapper.userToUserResponse(user)).thenReturn(userResponse);
+
+        UserResponse result = userServiceImpl.getByUsername(USERNAME);
+
+        assertEquals(userResponse.username(), result.username());
+        assertEquals(userResponse.role(), result.role());
+
+        verify(userValidator, times(1)).checkUserExistsByUsername(USERNAME);
+        verify(userMapper, times(1)).userToUserResponse(user);
+    }
+
+    @Test
+    void testGetByUsernameFailed() {
+        doThrow(new UserNotFoundException()).when(userValidator).checkUserExistsByUsername(USERNAME);
+
+        UserNotFoundException exception = assertThrows(UserNotFoundException.class,
+                () -> userServiceImpl.getByUsername(USERNAME));
+
+        assertEquals(USER_NOT_FOUND, exception.getMessage());
+
+        verify(userValidator, times(1)).checkUserExistsByUsername(USERNAME);
+        verify(userMapper, never()).userToUserResponse(user);
     }
 
 }

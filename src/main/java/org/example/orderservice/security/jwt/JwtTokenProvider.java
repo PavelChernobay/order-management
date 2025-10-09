@@ -18,16 +18,31 @@ public class JwtTokenProvider {
 
     private final SecretKey key;
     private final long jwtExpirationInMs;
+    private final long jwtRefreshExpirationInMs;
 
     public JwtTokenProvider(@Value("${security.jwt.secret}") String secret,
-                            @Value("${security.jwt.expiration-ms}") long jwtExpirationInMs) {
+                            @Value("${security.jwt.expiration-ms}") long jwtExpirationInMs,
+                            @Value("${security.jwt.refresh-expiration-ms}") long jwtRefreshExpirationInMs) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.jwtExpirationInMs = jwtExpirationInMs;
+        this.jwtRefreshExpirationInMs = jwtRefreshExpirationInMs;
     }
 
     public String generateToken(String username) {
         Date now = new Date();
         Date expiration = new Date(now.getTime() + jwtExpirationInMs);
+
+        return Jwts.builder()
+                .subject(username)
+                .issuedAt(now)
+                .expiration(expiration)
+                .signWith(key)
+                .compact();
+    }
+
+    public String generateRefreshToken(String username) {
+        Date now = new Date();
+        Date expiration = new Date(now.getTime() + jwtRefreshExpirationInMs);
 
         return Jwts.builder()
                 .subject(username)

@@ -1,6 +1,7 @@
 package org.example.orderservice.validator;
 
 import lombok.RequiredArgsConstructor;
+import org.example.orderservice.entity.User;
 import org.example.orderservice.exception.UserAlreadyExistsException;
 import org.example.orderservice.exception.UserNotFoundException;
 import org.example.orderservice.repository.UserRepository;
@@ -24,5 +25,10 @@ public class UserValidator {
         if (!userRepository.existsById(id)) {
             throw new UserNotFoundException();
         }
+    }
+
+    public User checkUserExistsByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(UserNotFoundException::new);
     }
 }

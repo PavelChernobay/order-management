@@ -25,4 +25,5 @@ springdoc:
 security:
   jwt:
     secret: "supersecretkeysupersecretkeysupersecretkey"
-    expiration-ms: 86400000
+    expiration-ms: 900000
+    refresh-expiration-ms: 604800000
