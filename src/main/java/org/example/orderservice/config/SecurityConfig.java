@@ -17,6 +17,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/**
+ * Конфигурация безопасности приложения.
+ * <p>
+ * Настраивает JWT-фильтр, шифрование паролей, правила доступа к эндпоинтам
+ * и стратегию управления сессиями (stateless).
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -25,16 +31,32 @@ public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
 
+    /**
+     * Бин для кодирования паролей пользователей с использованием BCrypt.
+     * @return PasswordEncoder
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Бин для стандартного AuthenticationManager.
+     * Используется для аутентификации пользователей.
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
     }
 
+    /**
+     * Настраивает цепочку фильтров безопасности.
+     * <p>
+     * - Отключает CSRF,
+     * - Использует Stateless-сессии,
+     * - Настраивает правила доступа к эндпоинтам,
+     * - Добавляет JWT-фильтр.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http

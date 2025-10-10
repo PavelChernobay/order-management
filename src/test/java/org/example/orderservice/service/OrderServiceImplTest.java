@@ -100,24 +100,24 @@ class OrderServiceImplTest {
 
     @Test
     void testDeleteOrderByIdSuccess() {
-        doNothing().when(orderValidate).checkExistsById(ID);
+        when(orderValidate.checkOrderExistsById(ID)).thenReturn(order);
 
         orderServiceImpl.deleteOrderById(ID);
 
-        verify(orderValidate, times(1)).checkExistsById(ID);
+        verify(orderValidate, times(1)).checkOrderExistsById(ID);
         verify(orderRepository, times(1)).deleteById(ID);
     }
 
     @Test
     void testDeleteOrderByIdFailed() {
-        doThrow(new OrderNotFoundException()).when(orderValidate).checkExistsById(ID);
+        doThrow(new OrderNotFoundException()).when(orderValidate).checkOrderExistsById(ID);
 
         OrderNotFoundException exception = assertThrows(OrderNotFoundException.class,
                 () -> orderServiceImpl.deleteOrderById(ID));
 
         assertEquals(ORDER_NOT_FOUND, exception.getMessage());
 
-        verify(orderValidate, times(1)).checkExistsById(ID);
+        verify(orderValidate, times(1)).checkOrderExistsById(ID);
         verify(orderRepository, never()).deleteById(ID);
     }
 

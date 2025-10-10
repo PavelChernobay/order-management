@@ -4,6 +4,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
+/**
+ * DTO для создания заказа.
+ *
+ * @param description описание заказа (не должно быть пустым, длина от 10 до 100 символов)
+ */
 @Builder
 public record OrderRequest(
 

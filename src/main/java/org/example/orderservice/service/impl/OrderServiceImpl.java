@@ -35,7 +35,7 @@ public class OrderServiceImpl implements OrderService {
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOwner(#orderId)")
     @Override
     public void deleteOrderById(UUID orderId) {
-        orderValidate.checkExistsById(orderId);
+        orderValidate.checkOrderExistsById(orderId);
         orderRepository.deleteById(orderId);
     }
 

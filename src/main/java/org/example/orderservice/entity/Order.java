@@ -21,6 +21,11 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+/**
+ * Сущность заказа.
+ * <p>
+ * Каждый заказ принадлежит пользователю и содержит описание, статус и время создания.
+ */
 @Getter
 @Setter
 @AllArgsConstructor
@@ -31,22 +36,41 @@ import java.util.UUID;
 @Table(name = "orders")
 public class Order {
 
+    /**
+     * Уникальный идентификатор заказа.
+     */
     @Id
     @GeneratedValue
     @EqualsAndHashCode.Include
     private UUID id;
 
+    /**
+     * Пользователь, которому принадлежит заказ.
+     * Не может быть пустым.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    /**
+     * Описание заказа.
+     * Не может быть пустым.
+     */
     @Column(nullable = false)
     private String description;
 
+    /**
+     * Статус заказа (CREATED, IN_PROGRESS, COMPLETED).
+     * Не может быть пустым и максимум 20 символов.
+     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Status status;
 
+    /**
+     * Время создания заказа.
+     * Создается автоматически при создании заказа.
+     */
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

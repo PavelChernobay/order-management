@@ -12,6 +12,9 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+/**
+ * Провайдер JWT-токенов для аутентификации и обновления.
+ */
 @Component
 @Slf4j
 public class JwtTokenProvider {
@@ -20,6 +23,13 @@ public class JwtTokenProvider {
     private final long jwtExpirationInMs;
     private final long jwtRefreshExpirationInMs;
 
+    /**
+     * Создаёт провайдер JWT и шифрует секретный ключ для токена.
+     *
+     * @param secret                  секретный ключ для подписи токена
+     * @param jwtExpirationInMs       время жизни JWT-токена в миллисекундах
+     * @param jwtRefreshExpirationInMs время жизни refresh-токена в миллисекундах
+     */
     public JwtTokenProvider(@Value("${security.jwt.secret}") String secret,
                             @Value("${security.jwt.expiration-ms}") long jwtExpirationInMs,
                             @Value("${security.jwt.refresh-expiration-ms}") long jwtRefreshExpirationInMs) {
@@ -28,6 +38,12 @@ public class JwtTokenProvider {
         this.jwtRefreshExpirationInMs = jwtRefreshExpirationInMs;
     }
 
+    /**
+     * Генерирует JWT для пользователя.
+     *
+     * @param username имя пользователя
+     * @return JWT-токен
+     */
     public String generateToken(String username) {
         Date now = new Date();
         Date expiration = new Date(now.getTime() + jwtExpirationInMs);
@@ -40,6 +56,12 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /**
+     * Генерирует refresh-токен для пользователя.
+     *
+     * @param username имя пользователя
+     * @return refresh-токен
+     */
     public String generateRefreshToken(String username) {
         Date now = new Date();
         Date expiration = new Date(now.getTime() + jwtRefreshExpirationInMs);
@@ -52,6 +74,12 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /**
+     * Извлекает имя пользователя из JWT.
+     *
+     * @param token JWT-токен
+     * @return имя пользователя
+     */
     public String getUsernameFromToken(String token) {
         Claims claims = Jwts.parser()
                 .verifyWith(key)
@@ -62,6 +90,12 @@ public class JwtTokenProvider {
         return claims.getSubject();
     }
 
+    /**
+     * Проверяет валидность токена.
+     *
+     * @param token JWT-токен
+     * @return true, если токен валиден
+     */
     public boolean validateToken(String token) {
         try {
             Jwts.parser()
@@ -75,6 +109,13 @@ public class JwtTokenProvider {
         }
     }
 
+    /**
+     * Проверяет токен на соответствие пользователю.
+     *
+     * @param token       JWT-токен
+     * @param userDetails данные пользователя
+     * @return true, если токен валиден и принадлежит пользователю
+     */
     public boolean validateTokenForUser(String token, UserDetails userDetails) {
         String usernameFromToken = getUsernameFromToken(token);
         return usernameFromToken.equals(userDetails.getUsername()) && validateToken(token);

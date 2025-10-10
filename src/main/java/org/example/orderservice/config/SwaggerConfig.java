@@ -8,6 +8,14 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Конфигурация Swagger/OpenAPI для документации REST API.
+ * <p>
+ * Настраивает схему безопасности для использования JWT-токенов.
+ * Все эндпоинты защищены с использованием схемы "bearerAuth".
+ * <p>
+ * Аннотация {@link SecurityScheme} задаёт параметры для Swagger UI.
+ */
 @Configuration
 @SecurityScheme(
         name = "bearerAuth",
@@ -17,6 +25,14 @@ import org.springframework.context.annotation.Configuration;
 )
 public class SwaggerConfig {
 
+    /**
+     * Создаёт кастомный бин OpenAPI с настройкой схемы безопасности.
+     * <p>
+     * Добавляет SecurityRequirement и SecurityScheme для JWT,
+     * чтобы Swagger UI мог использовать токены для аутентификации.
+     *
+     * @return объект {@link OpenAPI} с настройкой безопасности
+     */
     @Bean
     public OpenAPI customOpenAPI() {
         return new OpenAPI()

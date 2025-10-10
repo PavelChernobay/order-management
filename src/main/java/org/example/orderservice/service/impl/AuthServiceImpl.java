@@ -23,6 +23,12 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthenticationManager authenticationManager;
 
+    /**
+     *
+     * @param registerRequest
+     * @return
+     */
+
     @Override
     public UserResponse register(RegisterRequest registerRequest) {
         return userService.createUser(registerRequest);
